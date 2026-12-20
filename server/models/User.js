@@ -1,0 +1,52 @@
+import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
+
+const userSchema = new mongoose.Schema(
+    {
+        name: {
+            type: String,
+            required: true,
+            trim: true,
+        },
+        email: {
+            type: String,
+            required: true,
+            unique: true,
+            lowercase: true,
+            trim: true,
+        },
+        password: {
+            type: String,
+            required: true,
+            minlength: 6,
+            select: false,
+        },
+        role: {
+            type: String,
+            enum: ["admin", "user"],
+            default: "admin",
+        },
+    },
+    {
+        timestamps: true,
+    }
+);
+
+// পাসওয়ার্ড সেভ বা আপডেট করার আগে bcrypt দিয়ে হ্যাশ করা
+userSchema.pre("save", async function () {
+    if (!this.isModified("password")) {
+        return;
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+});
+
+// লগইনের সময় পাসওয়ার্ড যাচাই করার হেল্পার মেথড
+userSchema.methods.matchPassword = async function (enteredPassword) {
+    return bcrypt.compare(enteredPassword, this.password);
+};
+
+const User = mongoose.model("User", userSchema);
+
+export default User;
